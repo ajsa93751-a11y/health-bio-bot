@@ -1,0 +1,39 @@
+{
+  "features": [
+    "f0_mean",
+    "jitter",
+    "shimmer",
+    "hnr",
+    "band_ratio",
+    "f0_std",
+    "amp_decay_ratio",
+    "voiced_fraction"
+  ],
+  "classes": [
+    "FD",
+    "HC",
+    "PD",
+    "TH"
+  ],
+  "n_train": 1200,
+  "n_test": 300,
+  "test_acc": 0.8467,
+  "cv_mean": 0.872,
+  "cv_std": 0.0189,
+  "class_distribution": {
+    "HC": 400,
+    "PD": 400,
+    "TH": 350,
+    "FD": 350
+  },
+  "feature_importances": {
+    "hnr": 0.1641,
+    "shimmer": 0.1571,
+    "f0_mean": 0.1397,
+    "f0_std": 0.1238,
+    "amp_decay_ratio": 0.1135,
+    "voiced_fraction": 0.1084,
+    "band_ratio": 0.0987,
+    "jitter": 0.0947
+  }
+}

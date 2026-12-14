@@ -1,0 +1,56 @@
+import numpy as np
+from scipy.io import wavfile
+
+def check_amplitude_decay(audio_path: str) -> bool:
+    """
+    Математический расчет затухания громкости речи (RMS энергии) для выявления гипокинетической дизартрии.
+    Супер-надежная версия без использования librosa.
+    """
+    try:
+        # 1. Читаем WAV файл (убедись, что твой бот перед этим конвертирует .ogg в .wav через pydub или ffmpeg)
+        # Если бот работает с чистым wav, scipy прочитает его моментально
+        sample_rate, data = wavfile.read(audio_path)
+        
+        # Если аудио стерео, конвертируем в моно (берем один канал)
+        if len(data.shape) > 1:
+            data = data[:, 0]
+            
+        # Нормализуем данные в диапазон от -1.0 до 1.0
+        data = data / np.max(np.abs(data))
+        
+        # 2. Считаем RMS (громкость) по кадрам (окно 50 мс)
+        frame_length = int(sample_rate * 0.05)
+        rms = []
+        for i in range(0, len(data), frame_length):
+            frame = data[i:i+frame_length]
+            if len(frame) > 0:
+                rms_val = np.sqrt(np.mean(frame**2))
+                rms.append(rms_val)
+                
+        rms = np.array(rms)
+        
+        # Фильтруем абсолютную тишину (шумы ниже 5% от максимума)
+        rms_filtered = rms[rms > np.max(rms) * 0.05]
+        
+        if len(rms_filtered) < 30:
+            return False
+            
+        # 3. ИСПРАВЛЕНО: Разбиваем массив громкости на 3 РАЗНЫХ отрезка
+        chunks = np.array_split(rms_filtered, 3)
+        mean_start = np.mean(chunks[0])  # НАЧАЛО ЗАПИСИ
+        mean_mid = np.mean(chunks[1])    # СЕРЕДИНА ЗАПИСИ
+        mean_end = np.mean(chunks[2])    # КОНЕЦ ЗАПИСИ
+        
+        # 4. Рассчитываем линейный тренд наклона громкости
+        x = np.arange(len(rms_filtered))
+        slope, _ = np.polyfit(x, rms_filtered, 1)
+        
+        # Условие Паркинсона: громкость должна неуклонно и плавно падать (спад более чем на 35%)
+        if slope < -1e-5 and mean_start > mean_mid > mean_end and (mean_end / mean_start) < 0.65:
+            return True  # Зафиксирован аномальный амплитудный спад до шепота
+            
+        return False
+        
+    except Exception as e:
+        print(f"Критическая ошибка при расчете RMS затухания: {e}")
+        return False

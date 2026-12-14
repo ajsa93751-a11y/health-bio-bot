@@ -1,0 +1,4 @@
+- [Bot health server](bot-health-server.md) — Flask health-check runs in a daemon thread alongside Telegram polling; keep the bot workflow console-oriented.
+- [CREMA-D emotion training](crema-d-emotion-training.md) — TFDS uses abbreviated labels; repeat generator-backed datasets across epochs.
+- [Artifact production entrypoint](artifact-production-entrypoint.md) — artifact deployments ignore root `.replit` run commands; combine bot and dashboard in the artifact's production process.
+- [Additive bot changes](additive-bot-changes.md) — preserve existing bot code; present a plan and get approval before changes, then wire features with additive edits only.

@@ -1,0 +1,62 @@
+import telebot
+import pickle
+import numpy as np
+
+TOKEN = "ВАШ_ТОКЕН_ТЕЛЕГРАМ_БОТА"
+bot = telebot.TeleBot(TOKEN)
+
+# Загружаем наш обученный ИИ-фундамент
+with open('medical_scaler.pkl', 'rb') as f:
+    scaler = pickle.pkl = pickle.load(f)
+with open('medical_model.pkl', 'rb') as f:
+    model = pickle.load(f)
+
+# Словарь расшифровки медицинских вердиктов
+DIAGNOSIS_MAP = {
+    'HC': "✅ Здоров (Healthy Control). Паттерны голоса в пределах нормы.",
+    'PD': "🚨 Обнаружен маркер: Высокий микротремор. Риск нейродегенеративных изменений (подозрение на Паркинсон).",
+    'TH': "🦋 Обнаружен маркер: Аномальное снижение частоты и сиплость. Характерно для гипотиреоза и дефицита йода.",
+    'FD': "🩸 Обнаружен маркер: Высокий спектральный шум и угасание амплитуды. Характерно для анемии (дефицит железа)."
+}
+
+@bot.message_handler(commands=['start'])
+def start(message):
+    bot.reply_to(
+        message, 
+        "Привет! Это фундамент ИИ-дешифратора здоровья Кавказа.\n\n"
+        "Система настроена на распознавание 4 состояний: Норма, Паркинсон, Дефицит Йода/Щитовидка, Дефицит Железа/Анемия.\n\n"
+        "Отправьте мне 4 акустических параметра через запятую:\n"
+        "🧬 Средняя частота, Дрожание (Jitter), Шум (Shimmer), Одышка (Flatness)\n\n"
+        "Пример для проверки щитовидки: 95, 0.004, 0.09, 0.03"
+    )
+
+@bot.message_handler(func=lambda message: True)
+def analyze_voice(message):
+    try:
+        # Парсим введенные пользователем числовые фичи
+        features = [float(x.strip()) for x in message.text.split(',')]
+        
+        if len(features) != 4:
+            bot.reply_to(message, "Ошибка! Нужно ввести ровно 4 числа через запятую.")
+            return
+            
+        # Применяем скалер и делаем предсказание
+        features_scaled = scaler.transform([features])
+        prediction = model.predict(features_scaled)[0]
+        probabilities = model.predict_proba(features_scaled)[0]
+        
+        # Получаем процент уверенности ИИ
+        class_idx = list(model.classes_).index(prediction)
+        confidence = probabilities[class_idx] * 100
+        
+        # Формируем ответ
+        result_text = f"📊 **Результат дешифровки ИИ:**\n\n{DIAGNOSIS_MAP[prediction]}\n\n🎯 Уверенность алгоритма: {confidence:.1f}%"
+        bot.reply_to(message, result_text, parse_mode="Markdown")
+        
+    except ValueError:
+        bot.reply_to(message, "Пожалуйста, используйте только числа и запятые. Пример: 170, 0.002, 0.02, 0.01")
+    except Exception as e:
+        bot.reply_to(message, f"Произошла ошибка: {str(e)}")
+
+print("Бот-дешифратор запущен на базовом фундаменте...")
+bot.infinity_polling()

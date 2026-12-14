@@ -1,0 +1,75 @@
+import pandas as pd
+import requests
+import telebot
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+from sklearn.svm import SVC
+
+# --- 1. АВТОМАТИЧЕСКАЯ ЗАГРУЗКА ОКСФОРДСКИХ ДАННЫХ ---
+print("Скачивание Оксфордского датасета по Паркинсону...")
+# Прямая ссылка на верифицированный Оксфордский датасет на GitHub
+url = "https://githubusercontent.com"
+
+# Сохраняем файл локально
+response = requests.get(url)
+with open("parkinsons.data", "wb") as f:
+    f.write(response.content)
+
+# Читаем данные (1 - Паркинсон, 0 - Здоров)
+df = pd.read_csv("parkinsons.data")
+
+# Разделяем признаки (X) и целевой класс (y)
+X = df.drop(columns=['name', 'status']) # убираем имя файла и целевую метку
+y = df['status'] # 1 или 0
+
+# Масштабируем данные и обучаем модель (Точность Оксфордского SVM ~85-90%)
+scaler = StandardScaler()
+X_scaled = scaler.fit_transform(X)
+
+X_train, X_test, y_train, y_test = train_test_split(X_scaled, y, test_size=0.2, random_state=42)
+model = SVC(kernel='linear', probability=True)
+model.fit(X_train, y_train)
+print(f"ИИ успешно обучен на Оксфордской базе! Точность на тесте: {model.score(X_test, y_test):.2%}")
+
+
+# --- 2. НАСТРОЙКА ТЕЛЕГРАМ-БОТА ---
+TOKEN = "ВАШ_ТОКЕН_ТЕЛЕГРАМ_БОТА"  # Замените на токен от @BotFather
+bot = telebot.TeleBot(TOKEN)
+
+@bot.message_handler(commands=['start'])
+def start_message(message):
+    bot.send_message(
+        message.chat_id, 
+        "Привет! Я ИИ-дешифратор здоровья. Мой алгоритм обучен на базе данных Оксфордского университета для детекции болезни Паркинсона.\n\n"
+        "Отправьте мне CSV-строку акустических параметров вашего голоса, и я выдам медицинский вердикт."
+    )
+
+@bot.message_handler(func=lambda message: True)
+def predict_voice(message):
+    try:
+        # Бот принимает строку чисел через запятую (параметры Jitter, Shimmer и т.д.)
+        user_data = [float(x) for x in message.text.split(',')]
+        
+        if len(user_data) != X.shape[1]:
+            bot.reply_to(message, f"Ошибка! Оксфордская модель требует ровно {X.shape[1]} параметров (Jitter, Shimmer, HNR и т.д.). Вы ввели: {len(user_data)}")
+            return
+            
+        # Форматируем данные под модель
+        scaled_input = scaler.transform([user_data])
+        prediction = model.predict(scaled_input)[0]
+        probability = model.predict_proba(scaled_input)[0]
+
+        if prediction == 1:
+            result = f"🚨 Обнаружены биомаркеры, характерные для болезни Паркинсона.\nВероятность совпадения: {probability[1]:.2%}"
+        else:
+            result = f"✅ Голосовые паттерны в норме (Healthy Control).\nВероятность здоровья: {probability[0]:.2%}"
+            
+        bot.reply_to(message, result)
+        
+    except ValueError:
+        bot.reply_to(message, "Пожалуйста, отправьте данные в виде чисел, разделенных запятыми. Пример: 119.992, 157.302, 74.997, 0.0078...")
+    except Exception as e:
+        bot.reply_to(message, f"Произошла ошибка: {str(e)}")
+
+print("Бот успешно запущен и ждет сообщений...")
+bot.infinity_polling()

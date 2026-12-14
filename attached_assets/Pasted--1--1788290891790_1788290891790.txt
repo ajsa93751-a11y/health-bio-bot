@@ -1,0 +1,58 @@
+Добавь следующим функционалом:
+
+1. Бот принимает голосовые сообщения и анализирует их с помощью библиотеки librosa.
+
+2. Из голоса извлекаются реальные акустические параметры:
+   - F0 (основная частота) — для оценки стресса
+   - Jitter и Shimmer — для оценки утомляемости
+   - HNR (отношение гармоник к шуму) — для оценки здоровья голосовых связок
+   - Formants F1, F2 — для определения акцентных особенностей (включая специфику речи народов Кавказа)
+
+3. На основе этих параметров бот рассчитывает 4 честных показателя:
+   - Индекс стресса (Stress Index) — на основе F0, Jitter
+   - Вокальная энергия (Vocal Energy) — на основе HNR, амплитуды
+   - Индекс утомляемости (Fatigue Index) — на основе Shimmer, срывов голоса
+   - Артикуляционная ясность (Articulation Clarity) — на основе формант F1-F2
+
+4. Генерируется картинка со шкалами (как на скрине):
+   - Тёмный фон (#1a1a2e)
+   - 4 цветные горизонтальные полосы (Stress: #ff6b6b, Energy: #4ecdc4, Fatigue: #ffe66d, Articulation: #a29bfe)
+   - Проценты справа от каждой шкалы
+   - Итоговый вердикт: если Stress > 70% — "Обнаружены признаки голосового напряжения. Рекомендация: отдых голосовых связок", иначе "Голосовой аппарат в норме"
+   - Внизу добавить дисклеймер: "*Анализ основан на акустических параметрах и не является медицинским диагнозом*"
+
+5. Бот работает 24/7 через Flask + UptimeRobot (как в коде ниже)
+
+6. Используй библиотеки: python-telegram-bot, librosa, numpy, pillow, flask
+
+Вот базовый код с Flask для 24/7 работы:
+
+import os
+import io
+import threading
+from flask import Flask
+from PIL import Image, ImageDraw, ImageFont
+from telegram import Update
+from telegram.ext import Application, CommandHandler, MessageHandler, filters, ContextTypes
+
+app_flask = Flask('')
+
+@app_flask.route('/')
+def home():
+    return "Бот работает!"
+
+def run_flask():
+    app_flask.run(host='0.0.0.0', port=8080)
+
+def keep_alive():
+    t = threading.Thread(target=run_flask)
+    t.start()
+
+# Дальше добавь весь код бота с анализом через librosa
+# Функция анализа должна возвращать 4 показателя: stress, energy, fatigue, articulation
+# Функция рисования должна создавать картинку как описано выше
+# Бот должен отвечать на /start и обрабатывать голосовые
+
+if __name__ == "__main__":
+    keep_alive()
+    # Запуск бота

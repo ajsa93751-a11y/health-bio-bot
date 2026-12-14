@@ -1,0 +1,103 @@
+Улучши моего Telegram-бота для анализа голоса. Добавь реальный ИИ-анализ вместо формул.
+
+## 1. Подключи готовую нейросеть для распознавания эмоций
+
+Используй библиотеку transformers и модель:
+- "FunAudioLLM/SenseVoiceSmall" (лёгкая, работает без GPU, поддерживает эмоции + язык)
+
+Установка:
+pip install transformers torch torchaudio
+
+Код для распознавания эмоций:
+from transformers import pipeline
+emotion_classifier = pipeline("audio-classification", model="FunAudioLLM/SenseVoiceSmall")
+
+def analyze_emotion(audio_path):
+    result = emotion_classifier(audio_path)
+    return result  # список эмоций с вероятностями
+
+## 2. Добавь научные акустические биомаркеры через librosa
+
+pip install librosa numpy
+
+Функция анализа:
+import librosa
+import numpy as np
+
+def analyze_biomarkers(audio_path):
+    y, sr = librosa.load(audio_path, sr=16000)
+    
+    # F0 (основная частота)
+    f0, _, _ = librosa.pyin(y, fmin=80, fmax=300)
+    f0_valid = f0[~np.isnan(f0)]
+    f0_mean = np.mean(f0_valid) if len(f0_valid) > 0 else 150
+    
+    # Jitter (микровариации частоты) — стресс
+    jitter = np.std(f0_valid) / f0_mean if f0_mean > 0 else 0.02
+    
+    # Shimmer (микровариации амплитуды) — утомление
+    rms = librosa.feature.rms(y=y)[0]
+    shimmer = np.std(rms) / (np.mean(rms) + 0.001)
+    
+    # HNR (отношение гармоник к шуму) — здоровье голоса
+    harmonic, percussive = librosa.effects.hpss(y)
+    hnr = 10 * np.log10((np.mean(harmonic**2) + 0.001) / (np.mean(percussive**2) + 0.001))
+    
+    # Форманты F1, F2 — акцент
+    mfccs = librosa.feature.mfcc(y=y, sr=sr, n_mfcc=13)
+    f1_f2_ratio = np.mean(mfccs[1]) / (np.mean(mfccs[2]) + 0.001)
+    
+    return {
+        'jitter': jitter,
+        'shimmer': shimmer,
+        'hnr': hnr,
+        'f0_mean': f0_mean,
+        'f1_f2_ratio': f1_f2_ratio
+    }
+
+## 3. Рассчитай 4 честных показателя
+
+На основе биомаркеров:
+- Индекс стресса = (jitter / 0.1) * 50 + (1 - hnr / 30) * 30 + 20
+- Вокальная энергия = (hnr / 30) * 40 + (f0_mean / 200) * 20 + 40
+- Индекс утомляемости = (shimmer / 0.1) * 50 + 20
+- Артикуляционная ясность = (f1_f2_ratio - 0.5) * 30 + 50
+
+Все значения ограничить 5-95%.
+
+## 4. Добавь проверку "красных флагов"
+
+Если stress > 80 И fatigue > 70 И hnr < 10:
+    показать: "⚠️ Рекомендуем обратиться к врачу для проверки щитовидной железы или голосовых связок"
+
+Если jitter > 0.08:
+    показать: "⚠️ Возможен тремор, обратитесь к неврологу"
+
+## 5. Учёт кавказского акцента
+
+Добавь функцию сравнения формант с эталонным профилем:
+- Если f1_f2_ratio > 1.5 — "Кавказский акцент"
+- Если 1.0 < f1_f2_ratio < 1.5 — "Смешанный акцент"
+- Иначе — "Нейтральный акцент"
+
+## 6. Обнови картинку отчёта
+
+Добавь на картинку:
+- 4 шкалы (Стресс, Энергия, Утомляемость, Артикуляция)
+- Распознанную эмоцию с уверенностью
+- Определённый акцент
+- Красные флаги (если есть)
+- Дисклеймер: "*Анализ основан на акустических параметрах и не является медицинским диагнозом*"
+
+## 7. Сохрани работу 24/7 через Flask
+
+Не трогай существующий код Flask и UptimeRobot.
+
+## 8. Установи зависимости
+
+pip install python-telegram-bot pillow flask librosa numpy transformers torch torchaudio soundfile
+
+## Важно:
+- Не ломай существующий код
+- Если библиотека не устанавливается — используй fallback
+- Бот должен работать даже при ошибках
