@@ -1,0 +1,58 @@
+import numpy as np
+import parselmouth
+
+def rational_tremor_search(audio_path: str, age_group: str) -> bool:
+    """
+    Рациональный поиск вокального тремора Паркинсона (4-8 Гц) с учетом возраста
+    """
+    # ЗАМОК БЕЗОПАСНОСТИ: Если пользователь молодой, полностью блокируем поиск (нагрузка 0%)
+    if age_group in ["age_under_30", "age_30_45"]:
+        return False
+        
+    try:
+        # Загружаем аудиофайл через parselmouth
+        sound = parselmouth.Sound(audio_path)
+        pitch = sound.to_pitch()
+        pitch_values = pitch.selected_array['frequency']
+        
+        # Фильтруем участки тишины (где частота равна 0)
+        valid_pitches = pitch_values[pitch_values > 0]
+        
+        # Если запись слишком короткая или некачественная, тремор не ищем
+        if len(valid_pitches) < 200:
+            return False
+            
+        # Выполняем Быстрое преобразование Фурье (FFT) для поиска скрытых ритмов
+        fft_values = np.abs(np.fft.fft(valid_pitches))
+        # Получаем частоты модуляции (шаг Praat по умолчанию - 10 мс, т.е. 100 Гц частота дискретизации pitch)
+        frequencies = np.fft.fftfreq(len(valid_pitches), d=0.01) 
+        
+        # Ищем строго пики в медицинском диапазоне от 4 до 8 Гц
+        tremor_mask = (frequencies >= 4) & (frequencies <= 8)
+        fft_in_range = fft_values[tremor_mask]
+        
+        if len(fft_in_range) == 0:
+            return False
+            
+        max_amplitude_in_range = np.max(fft_in_range)
+        average_noise = np.mean(fft_values)
+        
+        # Настройка жесткости фильтра (порога срабатывания) в зависимости от возраста
+        # Для возраста 46-60 порог очень высокий (нужен мощный пик, чтобы исключить ложную тревогу)
+        if age_group == "age_46_60":
+            threshold = average_noise * 4.5 
+        # Для пожилых людей старше 60 чувствительность максимальная (достаточно пика в 3 раза выше шума)
+        elif age_group == "age_over_60":
+            threshold = average_noise * 3.0
+        else:
+            return False
+
+        # Если пик амплитуды тремора пробил порог — маркер обнаружен
+        if max_amplitude_in_range > threshold:
+            return True
+            
+        return False
+        
+    except Exception as e:
+        print(f"Ошибка при расчете FFT тремора: {e}")
+        return False

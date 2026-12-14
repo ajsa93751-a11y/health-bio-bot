@@ -1,0 +1,34 @@
+kind = "web"
+previewPath = "/"
+title = "Mental Health Bot"
+description = "A functional status dashboard for the Telegram mental-health voice analysis bot, showing whether the bot and Flask health service are online and how the voice analysis pipeline is configured."
+version = "1.0.0"
+id = "artifacts/mental-health-bot-dashboard"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 19527
+
+[services.development]
+run = "pnpm --filter @workspace/mental-health-bot-dashboard run dev"
+
+[services.production]
+
+[services.production.build]
+args = [ "pnpm", "--filter", "@workspace/mental-health-bot-dashboard", "run", "build" ]
+
+[services.production.run]
+args = [ "python3", "deployment_entrypoint.py" ]
+
+[services.production.run.env]
+PORT = "19527"
+BASE_PATH = "/"
+
+[services.production.health.startup]
+path = "/"
+
+[services.env]
+PORT = "19527"
+BASE_PATH = "/"

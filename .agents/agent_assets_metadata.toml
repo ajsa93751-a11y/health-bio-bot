@@ -1,0 +1,72 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "G5QO07wGmgXE7V-aL6bJ_"
+uri = "file://stress_waveform_real_audio.png"
+type = "image"
+title = "График волны голоса и динамики стресса"
+description = "PNG, сгенерированный исправленной функцией на реальном WAV-файле из проекта."
+logical_id = "36e6fd7c-abe9-484f-bad5-5bbe33e72c5a"
+content_hash = "sha256:7b094b9035dc903031435a6a73ef971f06127efad441d6336a4339b5f69ed1f7"
+size = 86315
+mtime_ms = 1788971927919
+storage_uri = "gcs://replit-rams-assets-janeway/rams/assets/repl:6ebad2df-f7d3-4260-be54-7e43009cfe18/36e6fd7c-abe9-484f-bad5-5bbe33e72c5a/0fd5887e-8a31-4cb9-a99a-f30d22ec3ab7"
+storage_version_token = "1788971943270710"
+content_type = "image/png"
+
+[[outputs]]
+id = "IZc8TDksze6xYUukinLt2"
+uri = "file://stress_circles.png"
+type = "image"
+title = "Круговая визуализация стресса, энергии и утомляемости"
+description = "PNG, созданный исправленной функцией draw_stress_circle с тестовыми значениями 57%, 68% и 43%."
+logical_id = "b1e4d0a8-6727-41b8-8881-cb34ebc3c206"
+content_hash = "sha256:37cc68a6f50c4737926f81c1a692bfd4441062be6a9672d833960de3941c9cde"
+size = 42400
+mtime_ms = 1788972138731
+storage_uri = "gcs://replit-rams-assets-janeway/rams/assets/repl:6ebad2df-f7d3-4260-be54-7e43009cfe18/b1e4d0a8-6727-41b8-8881-cb34ebc3c206/e5c73b42-f14f-4636-aa2f-d92734a0414b"
+storage_version_token = "1788972149746641"
+content_type = "image/png"
+
+[[outputs]]
+id = "YzlmKPUdXZDS1-crtX9-8"
+uri = "file://data/external_emotion/annotation_template.csv"
+type = "table"
+title = "CSV-шаблон разметки эмоций"
+description = "2 948 полных 3-секундных фрагментов из 24 MP3. Заполните speaker_id, emotion_label и split после ручной разметки."
+logical_id = "9adc956f-5a6c-43c6-8171-679e626fc807"
+content_hash = "sha256:279f3d231c6be25c9257d520a9af9fd2733b20ebeea4df8d7324f7d091396934"
+size = 361728
+mtime_ms = 1791914902838
+storage_uri = "gcs://replit-rams-assets-janeway/rams/assets/repl:6ebad2df-f7d3-4260-be54-7e43009cfe18/9adc956f-5a6c-43c6-8171-679e626fc807/8b55d390-3915-4e11-81f9-1a78817ea802"
+storage_version_token = "1791914931436474"
+content_type = "text/csv"
+
+[[outputs]]
+id = "pwrNU1Ma3gzZHmrRmhhgC"
+uri = "file://bot/hc_reference_audio/AH_123G_559F0706-2238-447C-BA39-DB5933BA619D.wav"
+type = "audio"
+title = "Аудиофайл из bot/hc_reference_audio"
+description = "WAV-файл из существующей папки проекта; исходный файл не менялся."
+logical_id = "f23ca8bd-84fb-4a75-9134-3d26c1f01127"
+content_hash = "sha256:3be482538c7fc5f765a5e46f458645a43dd9e1936011e29189f75e48bc30c5f0"
+size = 91712
+mtime_ms = 1783955520142
+storage_uri = "gcs://replit-rams-assets-janeway/rams/assets/repl:6ebad2df-f7d3-4260-be54-7e43009cfe18/f23ca8bd-84fb-4a75-9134-3d26c1f01127/3366c333-72cf-4000-a9f8-f47a95569a6f"
+storage_version_token = "1792276490383103"
+content_type = "audio/wav"
+
+[[outputs]]
+id = "BZP0qOpmn2U5qoonkZ0ZD"
+uri = "file://dataset_gold/audio_dataset.csv"
+type = "table"
+title = "Таблица разметки аудио"
+description = "CSV с 12 названиями записей; поля транскрипции и перевода пустые."
+logical_id = "e0161e7b-234a-4ebd-850f-c1b33bf02151"
+content_hash = "sha256:a814c3726d37b461d2c7e7949d919188caee3d6f1df0adc235b28bafad443bc3"
+size = 604
+mtime_ms = 1795638021521
+storage_uri = "gcs://replit-rams-assets-janeway/rams/assets/repl:6ebad2df-f7d3-4260-be54-7e43009cfe18/e0161e7b-234a-4ebd-850f-c1b33bf02151/9c21a8c6-f991-43d6-b7bc-f19a10af22ec"
+storage_version_token = "1795638050446105"
+content_type = "text/csv"

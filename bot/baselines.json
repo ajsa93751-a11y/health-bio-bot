@@ -1,0 +1,145 @@
+{
+  "5488770452": {
+    "baseline": {
+      "jitter": 1.9389541038528797,
+      "shimmer": 7.712749784595081,
+      "pitch_variance": 47.807922183644195,
+      "hnr": 10.561618770711844,
+      "ethno_group": "кумыкская",
+      "age_group": "age_46_60",
+      "age": 53
+    },
+    "history": [
+      {
+        "ts": 1792278581.9859414,
+        "markers": {
+          "low_hnr": true,
+          "parkinson_risk": false,
+          "amplitude_decay_risk": false,
+          "pitch_monotonicity_risk": false,
+          "high_stress": false
+        }
+      },
+      {
+        "ts": 1792344367.7052438,
+        "markers": {
+          "low_hnr": true,
+          "parkinson_risk": false,
+          "amplitude_decay_risk": false,
+          "pitch_monotonicity_risk": false,
+          "high_stress": false
+        }
+      },
+      {
+        "ts": 1792345976.8477793,
+        "markers": {
+          "low_hnr": true,
+          "parkinson_risk": false,
+          "amplitude_decay_risk": false,
+          "pitch_monotonicity_risk": false,
+          "high_stress": false
+        }
+      },
+      {
+        "ts": 1792428024.85368,
+        "markers": {
+          "low_hnr": true,
+          "parkinson_risk": false,
+          "amplitude_decay_risk": false,
+          "pitch_monotonicity_risk": false,
+          "high_stress": false
+        }
+      },
+      {
+        "ts": 1792428379.6945426,
+        "markers": {
+          "low_hnr": true,
+          "parkinson_risk": false,
+          "amplitude_decay_risk": false,
+          "pitch_monotonicity_risk": false,
+          "high_stress": false
+        }
+      },
+      {
+        "ts": 1796472840.6747508,
+        "markers": {
+          "low_hnr": true,
+          "parkinson_risk": false,
+          "amplitude_decay_risk": false,
+          "pitch_monotonicity_risk": false,
+          "high_stress": false
+        }
+      }
+    ],
+    "profile": {
+      "age_group": "age_46_60",
+      "age": 53,
+      "ethno_group": "кумыкская"
+    }
+  },
+  "801636323": {
+    "baseline": {
+      "jitter": 2.63005208050313,
+      "shimmer": 12.443106810864847,
+      "pitch_variance": 17.78589737018708,
+      "hnr": 9.742028164512783,
+      "ethno_group": "стандартная",
+      "age_group": "age_under_30",
+      "age": 25
+    },
+    "history": []
+  },
+  "275502469": {
+    "baseline": {
+      "jitter": 1.912687715560786,
+      "shimmer": 8.177040747139182,
+      "pitch_variance": 69.16774403172262,
+      "hnr": 11.589951562150988,
+      "ethno_group": "стандартная",
+      "age_group": "age_30_45",
+      "age": 38
+    },
+    "history": []
+  },
+  "426592844": {
+    "baseline": {
+      "jitter": 1.820618371292502,
+      "shimmer": 8.32219271114938,
+      "pitch_variance": 34.65384246656663,
+      "hnr": 13.899091270468618,
+      "ethno_group": "стандартная",
+      "age_group": "age_30_45",
+      "age": 38
+    },
+    "history": []
+  },
+  "5286930610": {
+    "baseline": {
+      "jitter": 2.2745472649557024,
+      "shimmer": 8.966774550950007,
+      "pitch_variance": 28.965394017262483,
+      "hnr": 13.981222669883138,
+      "ethno_group": "стандартная",
+      "age_group": "age_under_30",
+      "age": 25
+    },
+    "history": []
+  },
+  "8891411248": {
+    "baseline": {
+      "jitter": 3.109392992089343,
+      "shimmer": 10.560264782825252,
+      "pitch_variance": 61.22924824652083,
+      "hnr": 7.099040564274616,
+      "ethno_group": "стандартная",
+      "age_group": "age_under_30",
+      "age": 25
+    },
+    "history": [],
+    "profile": {
+      "age_group": "age_under_30",
+      "age": 25,
+      "ethno_group": "стандартная"
+    }
+  }
+}

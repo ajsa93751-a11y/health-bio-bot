@@ -1,0 +1,76 @@
+import librosa
+import numpy as np
+import io
+import tempfile
+import soundfile as sf
+
+def analyze_voice_real(audio_bytes):
+    """Реальный анализ голоса через librosa"""
+    try:
+        # Сохраняем аудио во временный файл
+        with tempfile.NamedTemporaryFile(suffix=".wav", delete=True) as tmp:
+            tmp.write(audio_bytes)
+            tmp.flush()
+            
+            # Загружаем аудио
+            audio_data, sr = librosa.load(tmp.name, sr=16000)
+        
+        # Если аудио пустое — возвращаем средние значения
+        if len(audio_data) == 0:
+            return 50, 50, 50, 50
+        
+        # F0 (основная частота)
+        f0, voiced_flag, _ = librosa.pyin(audio_data, fmin=80, fmax=300)
+        f0_valid = f0[f0 > 0]
+        f0_mean = np.mean(f0_valid) if len(f0_valid) > 0 else 150
+        
+        # Jitter (микроколебания частоты)
+        if len(f0_valid) > 1:
+            jitter = np.std(f0_valid) / (f0_mean + 0.001)
+        else:
+            jitter = 0.02
+        jitter = min(jitter, 0.1)
+        
+        # Shimmer (колебания амплитуды)
+        rms = librosa.feature.rms(y=audio_data)[0]
+        if len(rms) > 0 and np.mean(rms) > 0.001:
+            shimmer = np.std(rms) / (np.mean(rms) + 0.001)
+        else:
+            shimmer = 0.02
+        shimmer = min(shimmer, 0.1)
+        
+        # HNR (отношение гармоник к шуму)
+        harmonic, percussive = librosa.effects.hpss(audio_data)
+        hnr = 10 * np.log10((np.mean(harmonic**2) + 0.001) / (np.mean(percussive**2) + 0.001))
+        hnr = max(0, min(hnr, 30))
+        
+        # Форманты через MFCC (безопасное деление)
+        mfccs = librosa.feature.mfcc(y=audio_data, sr=sr, n_mfcc=13)
+        mfcc_mean = np.mean(mfccs, axis=1)
+        
+        # Безопасное вычисление соотношения
+        if mfcc_mean[2] > 0.001:
+            f1_f2_ratio = mfcc_mean[1] / mfcc_mean[2]
+        else:
+            f1_f2_ratio = 1.0
+        
+        # Расчёт показателей (с безопасным округлением)
+        stress = int(20 + (jitter / 0.1) * 50 + (1 - hnr / 30) * 30)
+        stress = max(10, min(95, stress))
+        
+        energy = int(40 + (hnr / 30) * 40 + (f0_mean / 200) * 20)
+        energy = max(20, min(95, energy))
+        
+        fatigue = int(20 + (shimmer / 0.1) * 50)
+        fatigue = max(10, min(95, fatigue))
+        
+        # Артикуляция (чем выше соотношение формант, тем яснее речь)
+        articulation = int(50 + (f1_f2_ratio - 0.5) * 30)
+        articulation = max(30, min(95, articulation))
+        
+        return stress, energy, fatigue, articulation
+        
+    except Exception as e:
+        print(f"⚠️ Ошибка анализа: {e}")
+        # Fallback — возвращаем средние значения, чтобы бот не падал
+        return 50, 50, 50, 50

@@ -1,0 +1,75 @@
+import numpy as np
+import pandas as pd
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+from sklearn.ensemble import RandomForestClassifier
+import pickle
+
+# Настройка генератора для воспроизводимости
+np.random.seed(42)
+n_samples = 250  # Количество образцов на каждый класс (всего 1000)
+
+data = []
+
+for _ in range(n_samples):
+    # 1. ЗДОРОВЫЕ (Healthy Control)
+    data.append({
+        'f0_mean': np.random.normal(170, 20),         # Нормальный тон
+        'jitter': np.random.normal(0.002, 0.0005),     # Микротремор в норме
+        'shimmer': np.random.normal(0.02, 0.005),      # Стабильная громкость
+        'spectral_flatness': np.random.normal(0.01, 0.002), # Чистый звук без одышки
+        'target': 'HC'
+    })
+    
+    # 2. ПАРКИНСОН (Неврологический тремор)
+    data.append({
+        'f0_mean': np.random.normal(160, 25), 
+        'jitter': np.random.normal(0.015, 0.004),      # ВЫСОКИЙ JITTER (главный маркер)
+        'shimmer': np.random.normal(0.04, 0.01), 
+        'spectral_flatness': np.random.normal(0.015, 0.003),
+        'target': 'PD'
+    })
+    
+    # 3. ЩИТОВИДКА / ДЕФИЦИТ ЙОДА (Отек связок, грубый голос)
+    data.append({
+        'f0_mean': np.random.normal(95, 12),          # ОЧЕНЬ НИЗКИЙ ТОН (бас/хрипота)
+        'jitter': np.random.normal(0.004, 0.001), 
+        'shimmer': np.random.normal(0.09, 0.02),       # ВЫСОКИЙ SHIMMER (нестабильный спектр)
+        'spectral_flatness': np.random.normal(0.03, 0.005),
+        'target': 'TH'
+    })
+    
+    # 4. АНЕМИЯ / ДЕФИЦИТ ЖЕЛЕЗА (Мышечная слабость, угасание, одышка)
+    data.append({
+        'f0_mean': np.random.normal(150, 20), 
+        'jitter': np.random.normal(0.003, 0.0008), 
+        'shimmer': np.random.normal(0.05, 0.015), 
+        'spectral_flatness': np.random.normal(0.07, 0.015), # ВЫСОКИЙ ШУМ (одышка, нехватка воздуха)
+        'target': 'FD'
+    })
+
+# Создаем датафрейм
+df = pd.DataFrame(data)
+
+# Разделяем признаки и таргет
+X = df.drop(columns=['target'])
+y = df['target']
+
+# Масштабирование
+scaler = StandardScaler()
+X_scaled = scaler.fit_transform(X)
+
+# Обучение мультиклассовой модели
+X_train, X_test, y_train, y_test = train_test_split(X_scaled, y, test_size=0.2, random_state=42)
+model = RandomForestClassifier(n_estimators=100, random_state=42)
+model.fit(X_train, y_train)
+
+# Сохраняем модель и скалер, чтобы использовать их в боте
+with open('medical_scaler.pkl', 'wb') as f:
+    pickle.dump(scaler, f)
+with open('medical_model.pkl', 'wb') as f:
+    pickle.dump(model, f)
+
+print(f"Фундамент заложен успешно!")
+print(f"Точность базовой модели на симуляции: {model.score(X_test, y_test):.2%}")
+print("Файлы medical_model.pkl и medical_scaler.pkl сохранены.")

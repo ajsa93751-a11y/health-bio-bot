@@ -1,0 +1,25 @@
+{
+  "dataset": "CREMA-D",
+  "examples": 5144,
+  "epochs": 15,
+  "batch_size": 32,
+  "model_path": "/home/runner/workspace/bot/emotion_model.h5",
+  "val_accuracy": 0.41856059432029724,
+  "val_loss": 2.137511968612671,
+  "labels": [
+    "neutral",
+    "happy",
+    "sad",
+    "angry",
+    "fear",
+    "disgust"
+  ],
+  "labels_ru": {
+    "neutral": "нейтральная",
+    "happy": "радость",
+    "sad": "грусть",
+    "angry": "гнев",
+    "fear": "страх",
+    "disgust": "отвращение"
+  }
+}

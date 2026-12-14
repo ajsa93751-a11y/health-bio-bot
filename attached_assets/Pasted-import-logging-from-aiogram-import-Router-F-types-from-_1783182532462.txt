@@ -1,0 +1,52 @@
+import logging
+from aiogram import Router, F, types
+from aiogram.utils.keyboard import InlineKeyboardBuilder
+from aiogram.fsm.context import FSMContext  # ЧЕТКИЙ ИМПОРТ (исправлено!)
+
+# Настройка логгера, чтобы видеть ошибки в консоли
+logger = logging.getLogger(__name__)
+
+router = Router()
+
+@router.message(F.text == "/start")  # Безопасный перехват команды старт
+async def cmd_start(message: types.Message):
+    try:
+        # Создаем удобную клавиатуру выбора возраста
+        builder = InlineKeyboardBuilder()
+        builder.button(text="👶 Меньше 30 лет", callback_data="age_under_30")
+        builder.button(text="🧑 30 – 45 лет", callback_data="age_30_45")
+        builder.button(text="🧓 46 – 60 лет", callback_data="age_46_60")
+        builder.button(text="👵 Старше 60 лет", callback_data="age_over_60")
+        builder.adjust(1) # Кнопки строго в один вертикальный ряд для UX
+        
+        await message.answer(
+            "Привет! Я ИИ-система вокального скрининга. "
+            "Для автоматической калибровки медицинских алгоритмов выберите вашу возрастную группу:",
+            reply_markup=builder.as_markup()
+        )
+    except Exception as e:
+        logger.error(f"Ошибка в команде start: {e}")
+
+@router.callback_query(F.data.startswith("age_"))
+async def process_age_selection(callback: types.CallbackQuery, state: FSMContext):
+    try:
+        age_group = callback.data
+        
+        # Безопасно сохраняем выбранную группу в память FSM бота
+        await state.update_data(age_group=age_group)
+        
+        # Меняем текст сообщения на инструкции для пользователя
+        await callback.message.edit_text(
+            "🧬 **Возрастной профиль успешно настроен!**\n\n"
+            "Теперь вы можете отправить в чат голосовое сообщение.\n"
+            "• Длительность: не менее 15 секунд\n"
+            "• Условие: удерживайте ровный, монотонный звук 'А-А-А'\n"
+            "• Окружение: запишите звук в полной тишине",
+            parse_mode="Markdown"
+        )
+        # Обязательно гасим часики на кнопке в Telegram
+        await callback.answer()
+        
+    except Exception as e:
+        logger.error(f"Ошибка при сохранении возраста: {e}")
+        await callback.answer("Произошла ошибка, попробуйте еще раз.", show_alert=True)

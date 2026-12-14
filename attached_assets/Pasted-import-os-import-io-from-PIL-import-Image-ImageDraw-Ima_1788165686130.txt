@@ -1,0 +1,102 @@
+import os
+import io
+from PIL import Image, ImageDraw, ImageFont
+import random
+from telegram import Update
+from telegram.ext import Application, CommandHandler, MessageHandler, filters, ContextTypes
+
+TOKEN = "ТВОЙ_ТОКЕН_БОТА"  # Замени на свой
+
+# Функция рисования шкал (как на скрине)
+def draw_voice_report(stress, energy, iron, psychosomatic):
+    width, height = 600, 700
+    img = Image.new('RGB', (width, height), color='#1a1a2e')
+    draw = ImageDraw.Draw(img)
+
+    try:
+        font_title = ImageFont.truetype("arial.ttf", 24)
+        font_label = ImageFont.truetype("arial.ttf", 18)
+        font_value = ImageFont.truetype("arial.ttf", 20)
+    except:
+        font_title = ImageFont.load_default()
+        font_label = ImageFont.load_default()
+        font_value = ImageFont.load_default()
+
+    # Заголовок
+    draw.text((30, 30), "🎤 АНАЛИЗ ГОЛОСА", fill='#ffffff', font=font_title)
+
+    # Данные для шкал: (название, значение, цвет, Y-позиция)
+    metrics = [
+        ("Стресс", stress, "#ff6b6b", 120),
+        ("Энергия", energy, "#4ecdc4", 210),
+        ("Уровень железа", iron, "#ffe66d", 300),
+        ("Психосоматика", psychosomatic, "#a29bfe", 390),
+    ]
+
+    for label, value, color, y in metrics:
+        # Название
+        draw.text((30, y), label, fill='#cccccc', font=font_label)
+
+        # Значение справа
+        draw.text((480, y), f"{value}%", fill='#ffffff', font=font_value)
+
+        # Фон шкалы (серая полоса)
+        draw.rectangle([(30, y + 35), (530, y + 55)], fill='#3d3d5c')
+
+        # Заливка (цветная полоса)
+        fill_width = int((value / 100) * 500)
+        draw.rectangle([(30, y + 35), (30 + fill_width, y + 55)], fill=color)
+
+    # Нижний блок — результат
+    draw.text((30, 490), "РЕЗУЛЬТАТ:", fill='#ffffff', font=font_title)
+    result_text = "Обнаружен скрытый зажим гортани" if stress > 70 else "Голос в норме"
+    draw.text((30, 530), result_text, fill='#ff6b6b' if stress > 70 else '#4ecdc4', font=font_label)
+
+    # Сохраняем в байты
+    img_bytes = io.BytesIO()
+    img.save(img_bytes, format='PNG')
+    img_bytes.seek(0)
+    return img_bytes
+
+# Команда /start
+async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text(
+        "👋 Отправь мне голосовое сообщение, и я сделаю анализ со шкалами!"
+    )
+
+# Обработчик голосовых
+async def handle_voice(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    voice = update.message.voice
+    if not voice:
+        await update.message.reply_text("Отправь голосовое!")
+        return
+
+    await update.message.reply_text("🔊 Анализирую голос... (генерация отчёта)")
+
+    # Здесь вместо реального анализа — рандом (заменишь на API позже)
+    stress = random.randint(10, 90)
+    energy = random.randint(30, 95)
+    iron = random.randint(40, 80)
+    psychosomatic = random.randint(50, 95)
+
+    # Рисуем картинку
+    img_bytes = draw_voice_report(stress, energy, iron, psychosomatic)
+
+    # Отправляем как фото
+    await update.message.reply_photo(
+        photo=img_bytes,
+        caption=f"📊 Стресс: {stress}% | Энергия: {energy}%"
+    )
+
+# Запуск
+def main():
+    app = Application.builder().token(TOKEN).build()
+
+    app.add_handler(CommandHandler("start", start))
+    app.add_handler(MessageHandler(filters.VOICE, handle_voice))
+
+    print("✅ Бот запущен!")
+    app.run_polling()
+
+if __name__ == "__main__":
+    main()

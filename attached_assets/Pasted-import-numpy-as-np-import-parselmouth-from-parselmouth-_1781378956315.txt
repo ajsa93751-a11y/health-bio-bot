@@ -1,0 +1,92 @@
+import numpy as np
+import parselmouth
+from parselmouth.praat import call
+import logging
+
+logger = logging.getLogger(__name__)
+
+class VocalHealthAnalyzer:
+    def __init__(self):
+        pass
+
+    def extract_features(self, audio_path):
+        """Безопасное извлечение базовых фич звука"""
+        try:
+            sound = parselmouth.Sound(audio_path)
+            pitch = call(sound, "To Pitch", 0.0, 75.0, 600.0)
+            point_process = call([sound, pitch], "To PointProcess (periodic)")
+            
+            local_jitter = call([sound, pitch, point_process], "Get jitter (local)", 0.0, 0.0, 0.02, 1.3, 1.6)
+            local_shimmer = call([sound, pitch, point_process], "Get shimmer (local)", 0.0, 0.0, 0.02, 1.3, 1.6, 0.1)
+            
+            # Поиск циклического тремора в диапазоне 4-8 Гц (Паркинсон)
+            # Извлекаем модуляцию частоты
+            pitch_values = pitch.selected_array['frequency']
+            pitch_values_filtered = pitch_values[pitch_values > 0]
+            
+            tremor_detected = False
+            if len(pitch_values_filtered) > 100:
+                # Быстрое преобразование Фурье для поиска четкого пика 4-8 Гц
+                fft_vals = np.abs(np.fft.fft(pitch_values_filtered))
+                frequencies = np.fft.fftfreq(len(pitch_values_filtered), d=0.01) # шаг 10мс
+                mask = (frequencies >= 4) & (frequencies <= 8)
+                if len(fft_vals[mask]) > 0 and np.max(fft_vals[mask]) > np.mean(fft_vals) * 3:
+                    tremor_detected = True
+
+            return {
+                "status": "Success",
+                "jitter": local_jitter * 100,
+                "shimmer": local_shimmer * 100,
+                "tremor_4_8hz": tremor_detected
+            }
+        except Exception as e:
+            logger.error(f"Критическая ошибка Parselmouth: {e}")
+            return {"status": "Error", "message": str(e)}
+
+    def analyze_health(self, audio_path, user_data):
+        """
+        Медицинский модуль с многоуровневой защитой от ложных диагнозов
+        """
+        # ШАГ 1: Защита от пустых данных (Null-safety) через .get()
+        if not isinstance(user_data, dict):
+            user_data = {}
+            
+        age = user_data.get('age', 20)  # Если возраст не указан, считаем 20 лет (молодой)
+        history = user_data.get('history', [])  # Если истории нет, создаем пустой список
+        
+        # ШАГ 2: Извлечение акустических фич
+        features = self.extract_features(audio_path)
+        if features.get("status") == "Error":
+            return {"status": "Error", "message": "Не удалось корректно распознать голос. Пожалуйста, запишите аудио в полной тишине."}
+
+        # ШАГ 3: Железный Замок №1 — Возрастной фильтр
+        parkinson_probability = 0.0
+        cns_status = "Показатели ЦНС в норме для вашего возраста."
+        
+        # Если человек старше 50, запускаем анализ тремора
+        if age >= 50:
+            if features.get("tremor_4_8hz", False):
+                # ШАГ 4: Железный Замок №2 — Правило 3-х подтверждений (Лонгитюд)
+                # Считаем, сколько раз за последнюю неделю уже был зафиксирован тремор
+                previous_tremors = sum(1 for test in history if test.get('tremor_detected') == True)
+                
+                if previous_tremors >= 2:
+                    parkinson_probability = 0.85
+                    cns_status = "Внимание: Зафиксирован устойчивый микро-ритмический тремор гортани. Рекомендуется плановая консультация невролога."
+                else:
+                    parkinson_probability = 0.30
+                    cns_status = "Обнаружена временная утомляемость мышц гортани. Маркер не подтвержден во времени. Повторите тест завтра."
+        else:
+            # Если пользователь молодой (меньше 50 лет), принудительно блокируем Паркинсона
+            parkinson_probability = 0.0
+            cns_status = "Показатели ЦНС в норме. Риски возрастных изменений отсутствуют."
+
+        return {
+            "status": "Success",
+            "cns_diagnostic": cns_status,
+            "metrics": {
+                "jitter": round(features.get("jitter", 0), 3),
+                "shimmer": round(features.get("shimmer", 0), 3),
+                "neurological_marker_probability": parkinson_probability
+            }
+        }

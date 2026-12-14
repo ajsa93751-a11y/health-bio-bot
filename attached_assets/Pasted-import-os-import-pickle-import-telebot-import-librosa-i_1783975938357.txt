@@ -1,0 +1,101 @@
+import os
+import pickle
+import telebot
+import librosa
+import numpy as np
+from pydub import AudioSegment
+
+TOKEN = "ВАШ_ТОКЕН_ТЕЛЕГРАМ_БОТА"
+bot = telebot.TeleBot(TOKEN)
+
+# Загружаем наше ИИ-ядро
+with open('medical_scaler.pkl', 'rb') as f:
+    scaler = pickle.load(f)
+with open('medical_model.pkl', 'rb') as f:
+    model = pickle.load(f)
+
+# Медицинская расшифровка
+DIAGNOSIS_MAP = {
+    'HC': "✅ **Здоров (Healthy Control).**\nПаттерны вашего голоса находятся в пределах нормы. Изменений не обнаружено.",
+    'PD': "🚨 **Внимание: Выявлен микротремор.**\nОбнаружена нестабильность частоты голоса, характерная для ранних стадий болезни Паркинсона. Рекомендуется консультация невролога.",
+    'TH': "🦋 **Внимание: Снижение частоты спектра.**\nГолос имеет аномально низкий тон и хрипоту. Это частый маркер проблем с щитовидной железой (гипотиреоз, дефицит йода). Рекомендуется сдать анализ на ТТГ.",
+    'FD': "🩸 **Внимание: Высокий спектральный шум.**\nЗафиксировано затухание амплитуды и эффект 'одышки'. Характерно для мышечной слабости при железодефицитной анемии. Рекомендуется проверить ферритин."
+}
+
+@bot.message_handler(commands=['start'])
+def start(message):
+    bot.reply_to(
+        message, 
+        "🎙️ **Добро пожаловать в ИИ-дешифратор здоровья!**\n\n"
+        "Вам больше не нужно вводить никаких цифр. Система проводит экспресс-анализ вашего здоровья по голосу.\n\n"
+        "📐 **Инструкция:**\n"
+        "1. Зажмите кнопку микрофона.\n"
+        "2. Запишите аудио: протяжно и ровно произнесите звук **'А-а-а-а-а'** в течение 5 секунд.\n"
+        "3. Отправьте мне голосовое сообщение."
+    )
+
+@bot.message_handler(content_types=['voice'])
+def handle_voice(message):
+    try:
+        status_msg = bot.reply_to(message, "⏳ _Анализирую аудиозапись... Извлекаю биомаркеры..._")
+        
+        # 1. Скачиваем голосовое сообщение из Телеграма
+        file_info = bot.get_file(message.voice.file_id)
+        downloaded_file = bot.download_file(file_info.file_path)
+        
+        ogg_filename = f"voice_{message.chat.id}.ogg"
+        wav_filename = f"voice_{message.chat.id}.wav"
+        
+        with open(ogg_filename, 'wb') as new_file:
+            new_file.write(downloaded_file)
+            
+        # 2. Конвертируем .ogg в .wav для анализа через librosa
+        audio = AudioSegment.from_ogg(ogg_filename)
+        audio.export(wav_filename, format="wav")
+        
+        # 3. Извлекаем реальные медицинские параметры звука
+        y, sr = librosa.load(wav_filename, sr=16000)
+        
+        # Извлекаем F0 (Основной тон)
+        f0, voiced_flag, voiced_probs = librosa.pyin(
+            y, fmin=librosa.note_to_hz('C2'), fmax=librosa.note_to_hz('C7'), sr=sr
+        )
+        f0_clean = f0[~np.isnan(f0)] if f0 is not None else []
+        f0_mean = np.mean(f0_clean) if len(f0_clean) > 0 else 150
+        
+        # Считаем Jitter (микротремор)
+        jitter = np.mean(np.abs(np.diff(f0_clean))) / f0_mean if len(f0_clean) > 0 and f0_mean > 0 else 0.005
+        
+        # Считаем Shimmer (нестабильность громкости)
+        rms = librosa.feature.rms(y=y)
+        shimmer = np.mean(np.abs(np.diff(rms))) / np.mean(rms) if np.mean(rms) > 0 else 0.03
+        
+        # Считаем Flatness (шум / одышка)
+        flatness = np.mean(librosa.feature.spectral_flatness(y=y))
+        
+        # Отрезаем аномальные пики, если запись была очень шумной, для стабильности симулятора
+        features = [f0_mean, jitter, shimmer, flatness]
+        
+        # 4. Передаем извлеченные цифры в ИИ
+        features_scaled = scaler.transform([features])
+        prediction = model.predict(features_scaled)[0]
+        probabilities = model.predict_proba(features_scaled)[0]
+        
+        # Считаем процент уверенности
+        class_idx = list(model.classes_).index(prediction)
+        confidence = probabilities[class_idx] * 100
+        
+        # Итоговый ответ
+        result_text = f"📊 **РЕЗУЛЬТАТ ДЕШИФРОВКИ ИИ:**\n\n{DIAGNOSIS_MAP[prediction]}\n\n🎯 _Точность анализа: {confidence:.1f}%_"
+        
+        bot.edit_message_text(result_text, chat_id=message.chat.id, message_id=status_msg.message_id, parse_mode="Markdown")
+        
+        # Удаляем временные аудиофайлы
+        if os.path.exists(ogg_filename): os.remove(ogg_filename)
+        if os.path.exists(wav_filename): os.remove(wav_filename)
+        
+    except Exception as e:
+        bot.reply_to(message, f"❌ Произошла ошибка при обработке звука: {str(e)}\nУбедитесь, что запись сделана без сильных фоновых шумов.")
+
+print("Бот полностью автономен и готов принимать живой голос!")
+bot.infinity_polling()
