@@ -22,5 +22,5 @@ dependencies = [
     "soundfile>=0.14.0",
     "tensorflow>=2.21.0",
     "tensorflow-datasets>=4.9.10",
-    "matplotlib>=3.11.2
+    "matplotlib>=3.11.2"
 ]
